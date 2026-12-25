@@ -30,7 +30,7 @@ round clips, `review.jpg` (18 sampled frames) and `pose.json` (the motion track,
 The AI path publishes `ai-<n>` with its clips and prints the Forge spend ledger.
 
 ## Sample gallery (zero-key)
-Every push and every dispatch (unless `-f samples=false`) also renders 12 clips into the
+Every push and every dispatch (unless `-f samples=false`) also renders 16 clips into the
 same Release:
 
 | clip | motion | performer | place |
@@ -47,8 +47,12 @@ same Release:
 | 10 | dance, **five worlds** (thread demo 4) | kitten | library, forest, beach, snow, stage, a cut every 2 s |
 | 11 | **virtual try-on** (thread demo 3) | same kitten, four outfits | studio, a swap every 2.5 s |
 | 12 | jumping jacks, **six performers** (round 2 idea) | kitten, tabby, ginger, snow, midnight, gala | park |
+| 13 | **two-person dialogue, lip-synced** (thread demo 2) | kitten + tabby, Chinese voices from edge-tts (no key); mouths follow the audio envelope | library |
+| 14 | **text stays stable in a moving shot** (demo 5) | kitten walks out of the shop | 小貓書店 sign, camera arcs 3.4x to 1x |
+| 15 | **one shot, outside to inside** (demo 7) | ginger chef | rainy street, through the 拉麵屋 doorway to the counter |
+| 16 | **coastline grown into an island** (demo 9) | kitten on the first beach | a 5x pull-back until the whole island is in frame |
 
-Plus `samples_grid.mp4` (clips 1-9 as a 3x3 wall), `samples_reel.mp4` (all 12 back to back)
+Plus `samples_grid.mp4` (clips 1-9 as a 3x3 wall), `samples_reel.mp4` (all 16 back to back, video only)
 and `samples_sheet.jpg` (one frame from each).
 
 ```
@@ -56,6 +60,10 @@ python puppet.py list                               # motions, skins, scenes
 python puppet.py preview --out out/preview.jpg      # one still per sample in about a second
 python puppet.py samples --only 02_dance 10_five_worlds
 ```
+
+Clips 13-16 live in `specials.py`. 13 needs `pip install edge-tts` and network access; without
+them it renders silent, with mouths timed from the text. The Chinese text uses Noto Sans CJK
+(`fonts-noto-cjk` on Actions) or Microsoft YaHei on Windows.
 
 ## Setting a secret (owner, PowerShell)
 ```

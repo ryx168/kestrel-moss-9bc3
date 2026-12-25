@@ -631,7 +631,26 @@ def thick(d, a, b, w, col):
         d.ellipse((c[0] - w / 2, c[1] - w / 2, c[0] + w / 2, c[1] + w / 2), fill=col)
 
 
-def draw_puppet(canvas, pose, skin, head, scale=1.0):
+MOUTH = (0.565, 0.765, 0.12)   # mouth centre x, y and width, as fractions of the head image
+
+
+def with_mouth(head, m):
+    """Open the mouth by m (0..1): a dark oval with a tongue, drawn before the head is scaled/rotated."""
+    if m < 0.05:
+        return head
+    im = head.copy()
+    d = ImageDraw.Draw(im)
+    w, h = im.size
+    cx, cy, mw = MOUTH[0] * w, MOUTH[1] * h, MOUTH[2] * w * (0.8 + 0.3 * m)
+    mh = h * 0.085 * m
+    d.ellipse((cx - mw / 2, cy - mh * 0.35, cx + mw / 2, cy + mh * 0.65), fill=(96, 32, 44, 255))
+    if mh > 6:
+        d.ellipse((cx - mw * 0.28, cy + mh * 0.15, cx + mw * 0.28, cy + mh * 0.6), fill=(226, 120, 130, 255))
+    return im
+
+
+def draw_puppet(canvas, pose, skin, head, scale=1.0, mouth=0.0):
+    head = with_mouth(head, mouth)
     d = ImageDraw.Draw(canvas)
     P = {j: px(pose[j]) for j in JOINTS}
     sw = math.hypot(P["l_sho"][0] - P["r_sho"][0], P["l_sho"][1] - P["r_sho"][1]) * scale
@@ -734,6 +753,15 @@ def concat(files, out):
     os.remove(lst)
 
 
+def reel(files, out):
+    """Back-to-back reel of clips that may or may not carry audio: video only, re-encoded."""
+    ins = sum((["-i", f] for f in files), [])
+    f = "".join("[%d:v]setsar=1[v%d];" % (k, k) for k in range(len(files)))
+    f += "".join("[v%d]" % k for k in range(len(files))) + "concat=n=%d:v=1:a=0[r]" % len(files)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + ins + ["-filter_complex", f, "-map", "[r]",
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out], check=True)
+
+
 # ---------------------------------------------------------------- samples
 # name, motion, duration (s), speed, skin, scene, title, schedule
 WORLDS = ["library", "forest", "beach", "snow", "stage"]
@@ -788,8 +816,18 @@ def samples(out_dir, only=None):
         clips.append(out)
         thumbs.append(thumb)
         print("video", out, os.path.getsize(out), "bytes")
+    import specials
+    for name, fn, _still, _t in specials.SPECIALS:
+        if only and name not in only:
+            continue
+        out = os.path.join(out_dir, name + ".mp4")
+        thumb = os.path.join(out_dir, name + ".jpg")
+        fn(out, thumb)
+        clips.append(out)
+        thumbs.append(thumb)
+        print("video", out, os.path.getsize(out), "bytes")
     make_sheet(thumbs, os.path.join(out_dir, "samples_sheet.jpg"))
-    concat(clips, os.path.join(out_dir, "samples_reel.mp4"))
+    reel(clips, os.path.join(out_dir, "samples_reel.mp4"))
     grid = [c for c in clips if os.path.basename(c)[:2] in ("01", "02", "03", "04", "05", "06", "07", "08", "09")]
     if len(grid) == 9:
         ins = sum((["-i", c] for c in grid), [])
@@ -818,6 +856,9 @@ def preview(out):
                 if t >= t0:
                     sk, sc, lb = s1, s2, l1
         stills.append(frame_at(fr, t, sk, sc, lb).resize((W // 4, H // 4), Image.LANCZOS))
+    import specials
+    for name, _fn, still, t in specials.SPECIALS:
+        stills.append(still(t).resize((W // 4, H // 4), Image.LANCZOS))
     return make_sheet(stills, out)
 
 
